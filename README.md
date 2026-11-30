@@ -106,7 +106,7 @@ This can be any of the MGnify catalogues for which shallow-mapping databases are
 | barley-rhizosphere | [v1.0](https://www.ebi.ac.uk/metagenomics/genome-catalogues/barley-rhizosphere-v1-0) |
 | chicken-gut        | [v1.0.1](https://www.ebi.ac.uk/metagenomics/genome-catalogues/chicken-gut-v1-0-1)    |
 | cow-rumen          | [v1.0.1](https://www.ebi.ac.uk/metagenomics/genome-catalogues/cow-rumen-v1-0-1)      |
-| human-gut          | [v2.0.2 ⚠️](https://www.ebi.ac.uk/metagenomics/genome-catalogues/human-gut-v2-0-2)   |
+| human-gut          | [v3.0](https://www.ebi.ac.uk/metagenomics/genome-catalogues/human-gut-v3-0)          |
 | human-oral         | [v1.0.1](https://www.ebi.ac.uk/metagenomics/genome-catalogues/human-oral-v1-0-1)     |
 | human-vaginal      | [v1.0](https://www.ebi.ac.uk/metagenomics/genome-catalogues/human-vaginal-v1-0)      |
 | honeybee-gut       | [v1.0.1](https://www.ebi.ac.uk/metagenomics/genome-catalogues/honeybee-gut-v1-0-1)   |
@@ -118,10 +118,6 @@ This can be any of the MGnify catalogues for which shallow-mapping databases are
 | sheep-rumen        | [v1.0](https://www.ebi.ac.uk/metagenomics/genome-catalogues/sheep-rumen-v1-0)        |
 | tomato-rhizosphere | [v1.0](https://www.ebi.ac.uk/metagenomics/genome-catalogues/tomato-rhizosphere-v1-0) |
 | zebrafish-fecal    | [v1.0](https://www.ebi.ac.uk/metagenomics/genome-catalogues/zebrafish-fecal-v1-0)    |
-
-> **⚠️ Note for human-gut**:
->
-> The human-gut shallow-mapping database was created manually by re-running Panaroo to reconstruct the pangenomes. This is likely to have caused discrepancies in the pangenomes, so please bear that in mind.
 
 ### Build the databases of an MGnify catalogue
 
