@@ -39,7 +39,7 @@ The first time you run the pipeline, it will download the required MGnify genome
 Running the pipeline using bwa-mem2 is optional. If you want to run the pipeline with this option set the `--download_bwa true`. This database will occupy considerable storage in your system, depending on the biome (approx database sizes):
 
 - 106 G marine-v2-0
-- 38 G human-gut-v2-0-2
+- 50 G human-gut-v3-0
 - 29 G mouse-gut-v1-0
 - 21 G cow-rumen-v1-0-1
 - 16 G sheep-rumen-v1-0
