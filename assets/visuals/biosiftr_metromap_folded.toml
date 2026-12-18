@@ -1,0 +1,276 @@
+# Metro map of ebi-metagenomics/biosiftr.
+# Folded (U-shape) version of biosiftr_metromap.toml. MultiQC ends the reads line in the QC column.
+# Render: python3 assets/visuals/make_metromap.py assets/visuals/biosiftr_metromap_folded.toml --font MavenPro.ttf --png assets/visuals/biosiftr_metromap_folded.png
+#
+# One line carries the short reads through QC and on to MultiQC. The sourmash and bwa-mem2
+# routes branch from it after FastQC. The species richness from sm_genome2species sets the
+# coverage threshold of the bwa-mem2 route (modules/local/align/bwamem2_pysam.nf): it is an
+# input icon on bam2cov_filt, so that the legend has one orange line.
+
+[title]
+org = "ebi-metagenomics/"
+name = "BioSIFTR"
+subtitle = "Taxonomic and functional profiles of shallow-shotgun reads"
+
+[legend]
+optional = "Optional (depends on parameters / biome)"
+
+[[lines]]
+id = "reads"
+label = "Short reads (SE / PE)"
+color = "#373A36"
+end = "station"
+
+[[lines]]
+id = "sm"
+label = "sourmash route"
+color = "#F49E17"
+start = "station"  # branches from the reads line at FastQC
+
+[[lines]]
+id = "bwa"
+label = "bwa-mem2 route (--run_bwa)"
+color = "#007B53"
+start = "station"  # branches from the reads line at FastQC
+
+[[lanes]]
+id = "trunk"
+lines = ["reads", "sm", "bwa"]
+
+[[lanes]]
+id = "sm"
+lines = ["sm"]
+
+[[lanes]]
+id = "bwa"
+lines = ["bwa"]
+
+[[stages]]
+id = "qc"
+title = "Reads QC & decontamination"
+
+[[stages]]
+id = "mapping"
+title = "Mapping to MGnify\ngenome catalogue"
+
+[[stages]]
+id = "taxo"
+title = "Taxonomic profiling"
+
+[[stages]]
+id = "func"
+title = "Functional profiling"
+
+[[stages]]
+id = "integ"
+title = "Integration &\nreporting"
+
+# 1. Reads QC (reads line)
+[[stations]]
+stage = "qc"
+lane = "trunk"
+tool = "fastp"
+desc = "Trimming &\nfiltering"
+lines = ["reads"]
+
+[[stations]]
+stage = "qc"
+lane = "trunk"
+tool = "bwa-mem2"
+desc = "Human & PhiX\nremoval"
+note = "(--skip_decont)"
+optional = true
+lines = ["reads"]
+
+[[stations]]
+stage = "qc"
+lane = "trunk"
+tool = "bwa-mem2"
+desc = "Biome host\nremoval"
+note = "(non-human biome)"
+optional = true
+lines = ["reads"]
+input = { label = "IDX", caption = "Host indexes", note = "(--decontamination\n_indexes)" }
+
+[[stations]]
+stage = "qc"
+lane = "trunk"
+tool = "FastQC"
+desc = "Clean read\nquality"
+lines = ["reads", "sm", "bwa"]
+
+# 2. Mapping
+[[stations]]
+stage = "mapping"
+lane = "sm"
+col = 1
+tool = "sourmash"
+desc = "Sketch &\ngather"
+lines = ["sm"]
+input = { label = "DB", caption = "Catalogue DBs", note = "(--biome)" }
+
+[[stations]]
+stage = "mapping"
+lane = "bwa"
+col = 1
+tool = "bwa-mem2\nsamtools"
+desc = "Mapping"
+lines = ["bwa"]
+optional = true
+
+# 3. Taxonomy. The species richness of sm_genome2species sets the bam2cov_filt coverage threshold.
+[[stations]]
+stage = "taxo"
+lane = "sm"
+col = 1
+tool = "sm_genome2species"
+desc = "Species\nabundance"
+lines = ["sm"]
+
+[[stations]]
+stage = "taxo"
+lane = "bwa"
+col = 2
+tool = "bam2cov_filt"
+desc = "Coverage filter\n(0.1, or 0.01 if\n>150 species)"
+lines = ["bwa"]
+input = { label = "TSV", caption = "Species richness", note = "(sm_genome2species)" }
+optional = true
+
+[[stations]]
+stage = "taxo"
+lane = "bwa"
+col = 3
+tool = "bwa_genome2species"
+desc = "Species\nabundance"
+lines = ["bwa"]
+optional = true
+
+# 4. Functions
+[[stations]]
+stage = "func"
+lane = "sm"
+col = 1
+tool = "species2functions"
+desc = "KO & Pfam\ncounts"
+note = "(--core_mode)"
+lines = ["sm"]
+
+[[stations]]
+stage = "func"
+lane = "sm"
+col = 2
+tool = "species2pathways"
+desc = "Species KEGG\nmodules"
+lines = ["sm"]
+
+[[stations]]
+stage = "func"
+lane = "sm"
+col = 3
+tool = "kegg-pathways-\ncompleteness"
+desc = "Community\nKEGG modules"
+lines = ["sm"]
+
+[[stations]]
+stage = "func"
+lane = "sm"
+col = 4
+tool = "DRAM"
+desc = "Distill\nvisuals"
+note = "(--run_dram)"
+optional = true
+lines = ["sm"]
+
+[[stations]]
+stage = "func"
+lane = "bwa"
+col = 1
+tool = "species2functions"
+desc = "KO & Pfam\ncounts"
+optional = true
+lines = ["bwa"]
+
+[[stations]]
+stage = "func"
+lane = "bwa"
+col = 2
+tool = "species2pathways"
+desc = "Species KEGG\nmodules"
+optional = true
+lines = ["bwa"]
+
+[[stations]]
+stage = "func"
+lane = "bwa"
+col = 3
+tool = "kegg-pathways-\ncompleteness"
+desc = "Community\nKEGG modules"
+optional = true
+lines = ["bwa"]
+
+[[stations]]
+stage = "func"
+lane = "bwa"
+col = 4
+tool = "DRAM"
+desc = "Distill\nvisuals"
+optional = true
+lines = ["bwa"]
+
+# 5. Integration and reporting
+[[stations]]
+stage = "integ"
+lane = "sm"
+col = 1
+tool = "matrix_integrator"
+desc = "All-sample\nmatrices"
+lines = ["sm"]
+
+[[stations]]
+stage = "integ"
+lane = "bwa"
+col = 2
+tool = "matrix_integrator"
+desc = "All-sample\nmatrices"
+optional = true
+lines = ["bwa"]
+
+[[stations]]
+stage = "qc"
+lane = "trunk"
+tool = "MultiQC"
+desc = "QC report"
+lines = ["reads"]
+
+[[inputs]]
+label = "CSV"
+caption = "Samplesheet"
+
+[[inputs]]
+label = "FASTQ"
+caption = "Short reads\n(SE / PE)"
+
+[[outputs]]
+label = "HTML"
+caption = "QC report"
+
+[[outputs]]
+label = "TSV"
+caption = "Species\nabundance"
+
+[[outputs]]
+label = "TSV"
+caption = "KO & Pfam\ncounts"
+
+[[outputs]]
+label = "TSV"
+caption = "KEGG modules\ncompleteness"
+
+[[outputs]]
+label = "HTML"
+caption = "DRAM visuals"
+
+[layout]
+down = ["qc"]
+up = ["integ"]

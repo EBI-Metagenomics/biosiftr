@@ -23,7 +23,12 @@ workflow DOWNLOAD_REFERENCES {
 
     biome_sourmash_db_file = file("${params.reference_dbs}/${biome}/sourmash_species_representatives_k21.sbt.zip")
     biome_genomes_metadata_file = file("${params.reference_dbs}/${biome}/genomes-all_metadata.tsv")
-    biome_bwa_db_files = file("${params.reference_dbs}/${biome}/bwa_reps.*")
+    // The index files can be in the biome folder, in reps_bwamem2/ (output of --new_mgnify_db)
+    // or in bwamem2_index/reps_bwamem2/ (output of the download).
+    // Only the first folder with index files is used: two copies give a file name collision.
+    biome_bwa_db_files = ["", "reps_bwamem2/", "bwamem2_index/reps_bwamem2/"].collect { subdir ->
+        file("${params.reference_dbs}/${biome}/${subdir}bwa_reps.*")
+    }.find { bwa_files -> bwa_files } ?: []
     biome_pangenome_functional_anns_db_dir = file("${params.reference_dbs}/${biome}/functional_profiles_DB/")
     biome_kegg_completeness_db_dir = file("${params.reference_dbs}/${biome}/kegg_completeness_DB/")
 
@@ -44,7 +49,18 @@ workflow DOWNLOAD_REFERENCES {
 
     // Check if all required files exist for the biome
 
-    if ( biome_folder.exists() && biome_sourmash_db_file.exists() && biome_genomes_metadata_file.exists() && biome_pangenome_functional_anns_db_dir.exists() && biome_kegg_completeness_db_dir.exists() && (!bwamem2_mode || biome_bwa_db_files.size() > 0 )) {
+    def required_dbs = [
+        (biome_sourmash_db_file.toString())                : biome_sourmash_db_file.exists(),
+        (biome_genomes_metadata_file.toString())           : biome_genomes_metadata_file.exists(),
+        (biome_pangenome_functional_anns_db_dir.toString()): biome_pangenome_functional_anns_db_dir.exists(),
+        (biome_kegg_completeness_db_dir.toString())        : biome_kegg_completeness_db_dir.exists(),
+    ]
+    if ( bwamem2_mode ) {
+        required_dbs["${biome_folder}/{,reps_bwamem2/,bwamem2_index/reps_bwamem2/}bwa_reps.*"] = biome_bwa_db_files.size() > 0
+    }
+    def missing_dbs = required_dbs.findAll { _db_path, found -> !found }.keySet()
+
+    if ( biome_folder.exists() && !missing_dbs ) {
         println "Genomes databases found in ${biome_folder}"
         biome_sourmash_db = biome_sourmash_db_file
         biome_genomes_metadata = biome_genomes_metadata_file
@@ -52,7 +68,8 @@ workflow DOWNLOAD_REFERENCES {
         biome_kegg_completeness_db = biome_kegg_completeness_db_dir
         biome_bwa_db = bwamem2_mode ? biome_bwa_db_files.collect() : channel.empty()
     } else {
-        println "Pre-computed genomes databases NOT found. Running sbwf to download DBs"
+        def missing_text = biome_folder.exists() ? missing_dbs.join("\n  ") : biome_folder
+        println "Pre-computed genomes databases NOT found. Missing:\n  ${missing_text}\nRunning sbwf to download DBs"
         DOWNLOAD_MGNIFY_GENOMES_REFERENCE_DBS(biome, bwamem2_mode)
         biome_sourmash_db = DOWNLOAD_MGNIFY_GENOMES_REFERENCE_DBS.out.sourmash_db.first()
         biome_genomes_metadata = DOWNLOAD_MGNIFY_GENOMES_REFERENCE_DBS.out.genomes_metadata_tsv.first()
