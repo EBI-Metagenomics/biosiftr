@@ -119,9 +119,9 @@ This can be any of the MGnify catalogues for which shallow-mapping databases are
 | tomato-rhizosphere | [v1.0](https://www.ebi.ac.uk/metagenomics/genome-catalogues/tomato-rhizosphere-v1-0) |
 | zebrafish-fecal    | [v1.0](https://www.ebi.ac.uk/metagenomics/genome-catalogues/zebrafish-fecal-v1-0)    |
 
-### Build the databases of an MGnify catalogue
+### Build the databases of a MGnify catalogue
 
-Use `--new_mgnify_db` to build the BioSIFTR databases of an MGnify genomes catalogue. The input is the catalogue folder (the folder with `genomes-all_metadata.tsv`, `species_catalogue/` and `all_genomes/`). The catalogue must have the pangenome tables (`gene_presence_absence.csv`, `gene_presence_absence.Rtab`, `gene_prevalence_corrected.txt` and `pan-genome.fna`, compressed or not).
+Use `--new_mgnify_db` to build the BioSIFTR databases of a MGnify genomes catalogue. The input is the catalogue folder (the folder with `genomes-all_metadata.tsv`, `species_catalogue/` and `all_genomes/`). The catalogue must contain the pangenome tables (`gene_presence_absence.csv`, `gene_presence_absence.Rtab`, `gene_prevalence_corrected.txt` and `pan-genome.fna`, compressed or not).
 
 ```bash
 nextflow run ebi-metagenomics/biosiftr \
