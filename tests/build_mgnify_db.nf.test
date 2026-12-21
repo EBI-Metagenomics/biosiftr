@@ -10,10 +10,11 @@ nextflow_pipeline {
 
         when {
             params {
-                outdir         = "$outputDir"
-                new_mgnify_db  = true
-                catalogue_path = "$baseDir/tests/mgnify_catalogue/test-host/v1.0/ftp"
-                eggnog_db_dir  = "$baseDir/tests/eggnog_db"
+                outdir           = "$outputDir"
+                new_mgnify_db    = true
+                catalogue_path   = "$baseDir/tests/mgnify_catalogue/test-host/v1.0/ftp"
+                eggnog_db_dir    = "$baseDir/tests/eggnog_db"
+                catalogue_readme = "$baseDir/tests/mgnify_catalogue/README_v1.0.txt"
             }
         }
 
@@ -51,6 +52,17 @@ nextflow_pipeline {
                 // The corrected cluster gets its eggNOG annotation (SARS-CoV-2 N gene -> K00927)
                 { assert path("${db_dir}/functional_profiles_DB/MGYG000000301_clstr.tsv").readLines().any { line -> line.startsWith("MGYG000000302_1\tMGYG000000302_00002\t") && line.contains("\tK00927\t") } },
                 { assert path("${fixed_dir}/renamed_genes.tsv").readLines()[1] == "gyrA_2\tgyrA_3\tgyrA" },
+                // The README lists the new databases in alphabetical order (the version in the text is not checked)
+                { assert path("${db_dir}/README_v1.0.txt").readLines().findAll { line -> line.startsWith("- ") }.collect { line -> line.tokenize(" ")[1] } == [
+                    "genome/",
+                    "all_genomes/",
+                    "genomes-all_metadata.tsv",
+                    "kraken2_db_test-host_v1.0/",
+                    "pangenome_functions/",
+                    "phylogenies/:",
+                    "protein_catalogue/",
+                    "sourmash_db_test-host_v1.0/",
+                ] },
                 // Archives for the FTP site (content is not stable: time stamps)
                 { assert path("${db_dir}/to_upload/pangenome_functional_profiles.tar.gz").exists() },
                 { assert path("${db_dir}/to_upload/kegg_completeness.tar.gz").exists() },

@@ -1,10 +1,11 @@
 {
     "Build the databases of a tiny catalogue: 1 singleton, 1 consistent pangenome, 1 pangenome with duplicate gene names": {
         "content": [
-            23,
+            24,
             [
                 "pipeline_info",
                 "test-host-v1-0",
+                "test-host-v1-0/README_v1.0.txt",
                 "test-host-v1-0/catalogue_fixes",
                 "test-host-v1-0/catalogue_fixes/species_catalogue",
                 "test-host-v1-0/catalogue_fixes/species_catalogue/MGYG0000003",
@@ -62,6 +63,6 @@
             "nf-test": "0.9.3",
             "nextflow": "25.04.7"
         },
-        "timestamp": "2026-11-13T12:33:33.765483"
+        "timestamp": "2026-12-21T14:04:03.828507"
     }
 }

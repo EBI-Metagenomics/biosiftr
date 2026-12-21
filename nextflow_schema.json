@@ -137,6 +137,13 @@
                     "format": "directory-path",
                     "description": "Path to the eggNOG-mapper data folder, with eggnog.db and eggnog_proteins.dmnd.",
                     "fa_icon": "fas fa-database"
+                },
+                "catalogue_readme": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Path to the README file of the catalogue. The pipeline writes a copy that also describes the new databases.",
+                    "help_text": "The README must have the section '## Additional files available in the parent directory:'. The original file does not change.",
+                    "fa_icon": "fas fa-file-alt"
                 }
             }
         },

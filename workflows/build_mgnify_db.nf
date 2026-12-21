@@ -7,10 +7,12 @@
     Output: <outdir>/<catalogue_id>/ with the layout that subworkflows/download_references.nf
             expects, the archives for the FTP site, and corrected pangenome files for the
             species that have duplicate gene names (catalogue_fixes/).
+            With --catalogue_readme, also the catalogue README with the new databases.
 */
 
 include { paramsSummaryLog } from 'plugin/nf-validation'
 
+include { CATALOGUE_README                  } from '../modules/local/catalogue_readme'
 include { PANGENOME_FIX                     } from '../modules/local/pangenome/fix'
 include { CGT                               } from '../modules/local/pangenome/cgt'
 include { PANGENOME_ACCESSORY               } from '../modules/local/pangenome/accessory'
@@ -40,6 +42,17 @@ def catalogueId(catalogue_dir) {
         error("Cannot get the catalogue ID from '${catalogue_dir}'. Use --catalogue_id.")
     }
     return "${parts[-2]}-${version.replace('.', '-')}"
+}
+
+/*
+    Catalogue name for the catalogue README: human-gut-v3-0 -> human-gut_v3.0
+*/
+def catalogueName(catalogue_id) {
+    def matcher = catalogue_id =~ /^(.+)-v([0-9]+(-[0-9]+)*)$/
+    if (!matcher) {
+        error("Cannot get the catalogue name from the catalogue ID '${catalogue_id}'. Expected <host>-v<X>-<Y>.")
+    }
+    return "${matcher[0][1]}_v${matcher[0][2].replace('-', '.')}"
 }
 
 /*
@@ -78,6 +91,15 @@ workflow BUILD_MGNIFY_DB {
 
     // The profiling workflow needs the catalogue metadata next to the databases
     channel.fromPath(metadata).collectFile(name: 'genomes-all_metadata.tsv', storeDir: "${params.outdir}/${catalogue_id}")
+
+    if (params.catalogue_readme) {
+        CATALOGUE_README(
+            [[id: catalogue_id, catalogue: catalogue_id], file(params.catalogue_readme, checkIfExists: true)],
+            catalogueName(catalogue_id),
+            workflow.manifest.version,
+        )
+        ch_versions = ch_versions.mix(CATALOGUE_README.out.versions)
+    }
 
     eggnog_dmnd = file("${params.eggnog_db_dir}/eggnog_proteins.dmnd", checkIfExists: true)
     eggnog_data_dir = file(params.eggnog_db_dir, checkIfExists: true)

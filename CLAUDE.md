@@ -47,7 +47,9 @@ builds the per-biome databases from an MGnify catalogue folder (`--catalogue_pat
 into `<outdir>/<catalogue_id>/`, using the same layout that `DOWNLOAD_REFERENCES` reads. It first
 checks each pangenome (`bin/pangenome_fix.py`) and corrects species with duplicate cluster names
 (old mmseqs catalogues), then runs CGT, eggNOG-mapper on accessory genes
-(`bin/pangenomeDB_builder_codon.py`), KEGG completeness, sourmash and bwa-mem2 indexes. Test:
+(`bin/pangenomeDB_builder_codon.py`), KEGG completeness, sourmash and bwa-mem2 indexes. The optional
+`--catalogue_readme` adds the new databases to a copy of the catalogue README
+(`bin/update_catalogue_readme.py`). Test:
 `tests/build_mgnify_db.nf.test` (fixture made by `tests/mgnify_catalogue/make_fixture.py`).
 Python unit tests for `bin/` are in `tests/python/` (`python -m pytest tests/python`).
 

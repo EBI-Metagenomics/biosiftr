@@ -134,6 +134,7 @@ nextflow run ebi-metagenomics/biosiftr \
 
 - `--eggnog_db_dir` is the eggNOG-mapper data folder, with `eggnog.db` and `eggnog_proteins.dmnd`.
 - `--reference_dbs` gives `dram_dbs/Pfam-A.hmm.dat.gz`. If the folder does not exist, the pipeline downloads the DRAM databases.
+- `--catalogue_readme` (optional) is the README file of the catalogue, for example `README_v1.0.txt`. The pipeline writes a copy that also describes the new databases. The original file does not change.
 - The catalogue ID (the output folder name) comes from the path: `.../mouse-gut/v1.0/ftp` gives `mouse-gut-v1-0`. Use `--catalogue_id` to set another ID.
 
 The pipeline writes `<OUTDIR>/<catalogue_id>/`:
@@ -146,10 +147,13 @@ The pipeline writes `<OUTDIR>/<catalogue_id>/`:
 | `reps_bwamem2/`                                                | bwa-mem2 index of the species representatives                                            |
 | `genomes-all_metadata.tsv`                                     | Copy of the catalogue metadata                                                           |
 | `to_upload/`                                                   | Archives for the FTP site, with the names that the pipeline downloads                    |
+| `README_<vX.Y>.txt`                                            | Catalogue README with the new databases (only with `--catalogue_readme`)                 |
 | `pangenome_check_report.tsv`                                   | Result of the pangenome check, one line per species with a pangenome                     |
 | `catalogue_fixes/species_catalogue/<prefix>/<rep>/pan-genome/` | Corrected pangenome files (see below)                                                    |
 
 Copy `<OUTDIR>/<catalogue_id>` to the `--reference_dbs` folder to use the databases with `--biome <catalogue_id>`. A new catalogue ID is not in the list of available biomes, so also use `--validate_params false` until the ID is added to `nextflow_schema.json`.
+
+**Catalogue README.** The pipeline adds `pangenome_functions/` and `sourmash_db_<host>_<vX.Y>/` to the section "Additional files available in the parent directory", in alphabetical order. The entries of a previous run are replaced. The README uses the file names of the public catalogue folder: copy `to_upload/pangenome_functional_profiles.tar.gz` there as `pangenome_functions/functional_profiles.tar.gz`.
 
 **Pangenome check.** Old releases of the catalogue pipeline can give two pangenome clusters the same name (for example a suffixed `gyrA_2` and a Prokka paralog `gyrA_2`). Then the CSV and `pan-genome.fna` have the name two times and the Rtab loses one cluster. For these species, the pipeline gives the suffixed cluster a new free name, pairs each FASTA record with its cluster by an exact match to a member CDS, rebuilds the Rtab from the CSV and runs CGT again. The corrected files are in `catalogue_fixes/`, at the same paths as in the catalogue, and `renamed_genes.tsv` lists the new names. Use these files to replace the bad files in a new catalogue release.
 
