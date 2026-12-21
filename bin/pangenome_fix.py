@@ -13,20 +13,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Check and correct the mmseqs pangenome files of one MGnify species.
-
-Older releases of the genomes-catalogue-pipeline can give two clusters the same name
-(for example a suffixed ``gyrA_2`` and a Prokka paralog name ``gyrA_2``). The CSV and the
-pan-genome FASTA then contain the same name twice, and the Rtab loses one of the clusters.
-
-This script:
-
-1. Checks that the CSV, the Rtab and the FASTA have the same clusters and unique names.
-2. If they do not, gives the suffixed cluster of each pair a new free name, pairs each
-   duplicate FASTA record with its CSV row (by an exact match to a member CDS), and writes
-   a corrected CSV, FASTA and an Rtab rebuilt from the CSV.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -429,7 +415,10 @@ def fix_pangenome(pangenome_dir: Path, gff_dir: Path, species: str, outdir: Path
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description="Check that the gene names are unique and equal in the pangenome CSV, Rtab and FASTA of one "
+        "species. If two clusters have the same name, rename one of them and write corrected files."
+    )
     parser.add_argument("--pangenome_dir", type=Path, required=True, help="The pan-genome folder of the species")
     parser.add_argument("--gff_dir", type=Path, required=True, help="The folder with the member GFF files")
     parser.add_argument("--species", required=True, help="The species representative accession")
