@@ -60,7 +60,7 @@ class WorkflowMain {
             Nextflow.error("Please provide an input samplesheet to the pipeline e.g. '--input samplesheet.csv'")
         }
         if (!params.biome) {
-            Nextflow.error("Please provide the MGnify catalogue to map the reads to e.g. '--biome human-gut-v2-0-2'")
+            Nextflow.error("Please provide the MGnify catalogue name to map the reads to e.g. '--biome human-gut-v2-0-2'")
         }
     }
 }
