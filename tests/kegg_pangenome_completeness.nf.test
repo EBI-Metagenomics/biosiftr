@@ -1,0 +1,61 @@
+nextflow_process {
+
+    name "Test process KEGG_PANGENOME_COMPLETENESS"
+    script "../modules/local/kegg/pangenome_completeness.nf"
+    process "KEGG_PANGENOME_COMPLETENESS"
+    config "./nextflow.config"
+    tag "modules"
+    tag "kegg_pangenome_completeness"
+
+    test("Species without KOs in the core genes") {
+
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    '#contig\\tgene_id\\tstart\\tend\\tstrand\\tkegg\\tcazy\\tpfam\\tcore',
+                    'contig_1\\tgene_1\\t1\\t300\\t1\\t-\\t-\\t-\\ttrue',
+                    'contig_1\\tgene_2\\t400\\t700\\t1\\tK00844,K01810\\t-\\t-\\tfalse',
+                ].join('\\n') + '\\n')
+                    .collectFile(name: 'no_core_kos_clstr.tsv')
+                    .map { profile -> [[id: 'no_core_kos'], profile] }
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.kegg_comp[0][1]).readLines().collect { line -> line.split('\t') as List }
+            assertAll(
+                { assert process.success },
+                { assert rows[0] == ['#module', 'pangenome', 'core'] },
+                // The pangenome has modules, and the core completeness of all of them is 0
+                { assert rows.size() > 1 },
+                { assert rows.drop(1).every { row -> row[1].toFloat() > 0 && row[2] == '0' } }
+            )
+        }
+    }
+
+    test("Species without KOs") {
+
+        when {
+            process {
+                """
+                input[0] = channel.of([
+                    '#contig\\tgene_id\\tstart\\tend\\tstrand\\tkegg\\tcazy\\tpfam\\tcore',
+                    'contig_1\\tgene_1\\t1\\t300\\t1\\t-\\t-\\t-\\ttrue',
+                ].join('\\n') + '\\n')
+                    .collectFile(name: 'no_kos_clstr.tsv')
+                    .map { profile -> [[id: 'no_kos'], profile] }
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                // The table has only the header
+                { assert path(process.out.kegg_comp[0][1]).readLines() == ["#module\tpangenome\tcore"] }
+            )
+        }
+    }
+}

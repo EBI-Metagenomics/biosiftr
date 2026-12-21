@@ -427,7 +427,11 @@ def dram_writer(per_gene_dict, gene_positions, taxonomy, pfam_desc, dram_desc, o
                 to_print.append(gene_id)
                 for header_key in dram_header[1:]:
                     to_print.append(gene_info[header_key])
-                output_comm.write("\t".join(to_print) + "\n")
+                # Genes without annotation (rank E) are left out of the community
+                # table: DRAM distill has nothing to count for them, and they make
+                # the integrated table too large for DRAM distill memory.
+                if rank != "E":
+                    output_comm.write("\t".join(to_print) + "\n")
                 output_sp.write("\t".join(to_print) + "\n")
 
 

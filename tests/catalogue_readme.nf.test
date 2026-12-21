@@ -1,0 +1,60 @@
+nextflow_process {
+
+    name "Test process CATALOGUE_README"
+    script "../modules/local/catalogue_readme.nf"
+    process "CATALOGUE_README"
+    config "./nextflow.config"
+    tag "modules"
+    tag "catalogue_readme"
+
+    test("Add the databases to the catalogue README") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [id: 'test-host-v1-0', catalogue: 'test-host-v1-0'],
+                    file("$baseDir/tests/mgnify_catalogue/README_v1.0.txt", checkIfExists: true)
+                ]
+                input[1] = 'test-host_v1.0'
+                input[2] = '9.9.9'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.readme[0][1]).fileName.toString() == 'README_v1.0.txt' },
+                // The original README does not change
+                { assert !path("$baseDir/tests/mgnify_catalogue/README_v1.0.txt").text.contains('BioSIFTR') },
+                { assert snapshot(path(process.out.readme[0][1]).readLines()).match() }
+            )
+        }
+    }
+
+    test("Add the databases to the catalogue README - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [id: 'test-host-v1-0', catalogue: 'test-host-v1-0'],
+                    file("$baseDir/tests/mgnify_catalogue/README_v1.0.txt", checkIfExists: true)
+                ]
+                input[1] = 'test-host_v1.0'
+                input[2] = '9.9.9'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.readme[0][1]).fileName.toString() == 'README_v1.0.txt' }
+            )
+        }
+    }
+}
