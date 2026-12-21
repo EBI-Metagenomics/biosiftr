@@ -21,14 +21,16 @@ process KEGG_PANGENOME_COMPLETENESS {
     // The KO lists must have no empty entries and the tool must not run on an empty list:
     // kegg-pathways-completeness 1.4.4 counts an empty entry as a KO.
     """
-    grep -v '^#' ${profile} | awk -F'\\t' '\$9 == "true" {print \$6}' \\
-        | tr ',' '\\n' | grep -v -x -e '-' -e '' | sort -u | paste -sd, - > core_kos.txt
-    grep -v '^#' ${profile} | awk -F'\\t' '{print \$6}' \\
-        | tr ',' '\\n' | grep -v -x -e '-' -e '' | sort -u | paste -sd, - > pan_kos.txt
+    # core_kos.txt has the KOs of the core genes, pan_kos.txt has the KOs of all the genes
+    awk -F'\\t' '!/^#/ && \$9 == "true" {print \$6}' ${profile} \\
+        | tr ',' '\\n' | awk '\$0 != "" && \$0 != "-"' | sort -u | paste -sd, - > core_kos.txt
+    awk -F'\\t' '!/^#/ {print \$6}' ${profile} \\
+        | tr ',' '\\n' | awk '\$0 != "" && \$0 != "-"' | sort -u | paste -sd, - > pan_kos.txt
 
+    # "core" and "pan" are text labels: they select the KO list and name the output table
     tables=""
     for level in core pan; do
-        if [ -s \${level}_kos.txt ]; then
+        if grep -q . \${level}_kos.txt; then
             give_completeness -l \${level}_kos.txt -r \${level}
             tables="\${tables} --\${level} \${level}_pathways.tsv"
         fi
