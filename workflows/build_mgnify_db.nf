@@ -20,14 +20,8 @@ include { PANGENOME_PROFILE                 } from '../modules/local/pangenome/p
 include { KEGG_PANGENOME_COMPLETENESS       } from '../modules/local/kegg/pangenome_completeness'
 include { DOWNLOAD_DRAM_DB                  } from '../modules/local/dram/download_dram_db'
 include { EGGNOGMAPPER                      } from '../modules/nf-core/eggnogmapper/main'
-include { SOURMASH_SKETCH as DB_SKETCH      } from '../modules/nf-core/sourmash/sketch/main'
-include { SOURMASH_INDEX                    } from '../modules/nf-core/sourmash/index/main'
-include { FIND_CONCATENATE as CAT_REPS      } from '../modules/nf-core/find/concatenate/main'
-include { BWAMEM2_INDEX                     } from '../modules/nf-core/bwamem2/index/main'
-include { TAR as TAR_FUNCTIONS              } from '../modules/nf-core/tar/main'
-include { TAR as TAR_KEGG                   } from '../modules/nf-core/tar/main'
-include { TAR as TAR_BWAMEM2                } from '../modules/nf-core/tar/main'
 include { CUSTOM_DUMPSOFTWAREVERSIONS       } from '../modules/nf-core/custom/dumpsoftwareversions/main'
+include { PACKAGE_DB                        } from '../subworkflows/package_db'
 
 /*
     Catalogue ID from the catalogue path: .../<host>/v1.0/ftp -> <host>-v1-0
@@ -204,42 +198,19 @@ workflow BUILD_MGNIFY_DB {
     ch_versions = ch_versions.mix(KEGG_PANGENOME_COMPLETENESS.out.versions.first())
 
     /*
-        Stage B: indexes of the representative genomes
+        Stage B: indexes of the representative genomes and archives for the FTP site
     */
     ch_rep_genomes = ch_species.single.mix(ch_species.pangenome).map { meta, species_dir ->
         [meta, catalogueFile(species_dir.resolve('genome'), "${meta.id}.fna")]
     }
-    ch_db_meta = [id: catalogue_id, catalogue: catalogue_id]
 
-    DB_SKETCH(ch_rep_genomes)
-    ch_versions = ch_versions.mix(DB_SKETCH.out.versions.first())
-
-    SOURMASH_INDEX(
-        DB_SKETCH.out.signatures.map { _meta, signature -> signature }.collect(sort: true).map { signatures -> [ch_db_meta, signatures] },
-        21,
+    PACKAGE_DB(
+        ch_rep_genomes,
+        PANGENOME_PROFILE.out.profile,
+        KEGG_PANGENOME_COMPLETENESS.out.kegg_comp,
+        [id: catalogue_id, catalogue: catalogue_id],
     )
-
-    CAT_REPS(
-        ch_rep_genomes.map { _meta, genome -> genome }.collect(sort: true).map { genomes -> [ch_db_meta, genomes] }
-    )
-
-    BWAMEM2_INDEX(CAT_REPS.out.file_out, 'reps_bwamem2')
-
-    /*
-        Archives for the FTP site
-    */
-    TAR_FUNCTIONS(
-        PANGENOME_PROFILE.out.profile.map { _meta, profile -> profile }.collect(sort: true).map { profiles -> [ch_db_meta + [id: 'pangenome_functional_profiles'], profiles] },
-        '.gz',
-    )
-    TAR_KEGG(
-        KEGG_PANGENOME_COMPLETENESS.out.kegg_comp.map { _meta, table -> table }.collect(sort: true).map { tables -> [ch_db_meta + [id: 'kegg_completeness'], tables] },
-        '.gz',
-    )
-    TAR_BWAMEM2(
-        BWAMEM2_INDEX.out.index.map { meta, index -> [meta + [id: 'reps_bwamem2'], index] },
-        '.gz',
-    )
+    ch_versions = ch_versions.mix(PACKAGE_DB.out.versions)
 
     /*
         Versions (tools that use the 'versions' topic are added as versions.yml fragments)
