@@ -6,6 +6,7 @@ workflow DOWNLOAD_REFERENCES {
     take:
     biome
     bwamem2_mode
+    skip_kegg    // true for a custom database without KEGG annotations: no kegg_completeness_DB
 
 
     main:
@@ -53,8 +54,10 @@ workflow DOWNLOAD_REFERENCES {
         (biome_sourmash_db_file.toString())                : biome_sourmash_db_file.exists(),
         (biome_genomes_metadata_file.toString())           : biome_genomes_metadata_file.exists(),
         (biome_pangenome_functional_anns_db_dir.toString()): biome_pangenome_functional_anns_db_dir.exists(),
-        (biome_kegg_completeness_db_dir.toString())        : biome_kegg_completeness_db_dir.exists(),
     ]
+    if ( !skip_kegg ) {
+        required_dbs[biome_kegg_completeness_db_dir.toString()] = biome_kegg_completeness_db_dir.exists()
+    }
     if ( bwamem2_mode ) {
         required_dbs["${biome_folder}/{,reps_bwamem2/,bwamem2_index/reps_bwamem2/}bwa_reps.*"] = biome_bwa_db_files.size() > 0
     }
@@ -65,11 +68,12 @@ workflow DOWNLOAD_REFERENCES {
         biome_sourmash_db = biome_sourmash_db_file
         biome_genomes_metadata = biome_genomes_metadata_file
         biome_pangenome_functional_anns_db = biome_pangenome_functional_anns_db_dir
-        biome_kegg_completeness_db = biome_kegg_completeness_db_dir
+        biome_kegg_completeness_db = skip_kegg ? channel.empty() : biome_kegg_completeness_db_dir
         biome_bwa_db = bwamem2_mode ? biome_bwa_db_files.collect() : channel.empty()
     } else {
         def missing_text = biome_folder.exists() ? missing_dbs.join("\n  ") : biome_folder
         println "Pre-computed genomes databases NOT found. Missing:\n  ${missing_text}\nRunning sbwf to download DBs"
+        println "For a custom database without KEGG annotations, use --skip_kegg."
         DOWNLOAD_MGNIFY_GENOMES_REFERENCE_DBS(biome, bwamem2_mode)
         biome_sourmash_db = DOWNLOAD_MGNIFY_GENOMES_REFERENCE_DBS.out.sourmash_db.first()
         biome_genomes_metadata = DOWNLOAD_MGNIFY_GENOMES_REFERENCE_DBS.out.genomes_metadata_tsv.first()

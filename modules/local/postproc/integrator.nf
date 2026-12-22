@@ -6,8 +6,7 @@ process POSTPROC_INTEGRATOR {
         'quay.io/biocontainers/biopython:1.81' }"
 
     input:
-    path(files_list)
-    val(annot_type)
+    tuple val(annot_type), path(files_list)
 
     output:
     path("*.tsv")      , emit: integrated_matrix

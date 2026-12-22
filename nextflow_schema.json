@@ -64,6 +64,11 @@
                     "default": false,
                     "description": "Skip host, human, and phiX decontamination. Reads are still quality-trimmed with fastp before mapping."
                 },
+                "skip_kegg": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip KEGG modules completeness and DRAM. Use it for a custom database without KEGG annotations (no kegg column in the functional profiles, no kegg_completeness_DB folder)."
+                },
                 "outdir": {
                     "type": "string",
                     "format": "directory-path",
