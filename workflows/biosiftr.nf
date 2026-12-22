@@ -32,14 +32,12 @@ include { KEGG_SPECIES as BWA_SPEC_KC              } from '../modules/local/kegg
 
 // Community results integration
 include { POSTPROC_INTEGRATOR as INTEGRA_TAXO      } from '../modules/local/postproc/integrator'
-include { POSTPROC_INTEGRATOR as INTEGRA_KO        } from '../modules/local/postproc/integrator'
-include { POSTPROC_INTEGRATOR as INTEGRA_PFAM      } from '../modules/local/postproc/integrator'
+include { POSTPROC_INTEGRATOR as INTEGRA_FUNC      } from '../modules/local/postproc/integrator'
 include { POSTPROC_INTEGRATOR as INTEGRA_MODU      } from '../modules/local/postproc/integrator'
 include { DRAM_DISTILL                             } from '../modules/local/dram/distill'
 
 include { POSTPROC_INTEGRATOR as BWA_INT_TAXO      } from '../modules/local/postproc/integrator'
-include { POSTPROC_INTEGRATOR as BWA_INT_KO        } from '../modules/local/postproc/integrator'
-include { POSTPROC_INTEGRATOR as BWA_INT_PFAM      } from '../modules/local/postproc/integrator'
+include { POSTPROC_INTEGRATOR as BWA_INT_FUNC      } from '../modules/local/postproc/integrator'
 include { POSTPROC_INTEGRATOR as BWA_INT_MODU      } from '../modules/local/postproc/integrator'
 include { DRAM_DISTILL as BWA_INT_DRAM             } from '../modules/local/dram/distill'
 
@@ -51,6 +49,23 @@ include { DRAM_DISTILL as BWA_INT_DRAM             } from '../modules/local/dram
 include { DOWNLOAD_REFERENCES                      } from '../subworkflows/download_references'
 include { DOWNLOAD_DRAM_DB                         } from '../modules/local/dram/download_dram_db.nf'
 
+
+/*
+    Community function tables of all samples, grouped by annotation: [ <tool>_<label>, [ tables ] ]
+    The label comes from the file name <sample>_<tool>_community_<label>.tsv (one per annotation column
+    of the database). The kegg and pfams tables keep their old matrix names <tool>_kos and <tool>_pfam.
+*/
+def groupFunctionTables(community_tables, tool) {
+    def matrix_labels = [kegg: 'kos', pfams: 'pfam']
+    return community_tables
+        .flatMap { _meta, tables -> [tables].flatten() }
+        .filter { table -> !table.name.endsWith('_dram_summary.tsv') }
+        .map { table ->
+            def label = table.name.replaceFirst(/^.*_community_(.+)\.tsv$/, '$1')
+            [tool + '_' + matrix_labels.get(label, label), table]
+        }
+        .groupTuple()
+}
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -101,11 +116,20 @@ workflow BIOSIFTR {
 
     /* Download the reference databases (catalogue DBs are needed for mapping
        regardless of whether decontamination runs) */
-    DOWNLOAD_REFERENCES(params.biome, params.run_bwa)
+    DOWNLOAD_REFERENCES(params.biome, params.run_bwa, params.skip_kegg)
 
     // The biome canonical host organism, derived from the biome id (e.g.
     // cow-rumen-v1-0-1 -> cow). Used by host decontamination and the bwa branch.
     def host_name = params.biome.split('-')[0]
+
+    // Fraction of the pangenome for the functional inference: core genes only, or all genes
+    def core_mode = params.core_mode ? 'core' : 'pan'
+
+    // DRAM uses the KEGG annotations, so it runs only for databases with KEGG
+    def run_dram = params.run_dram && !params.skip_kegg
+    if (params.run_dram && params.skip_kegg) {
+        log.warn("--skip_kegg is set: DRAM is not run (--run_dram is ignored)")
+    }
 
     // ---- PREPROCESSING: Trimming, decontamination, and post-treatment qc ---- //
     // Quality trimming always runs; only decontamination is skipped with the skip_decont flag
@@ -170,22 +194,15 @@ workflow BIOSIFTR {
     POSTPROC_SOURMASHTAXO(SOURMASH_GATHER.out.result, DOWNLOAD_REFERENCES.out.biome_genomes_metadata)
     ch_versions = ch_versions.mix(POSTPROC_SOURMASHTAXO.out.versions.first())
 
-    if (params.core_mode) {
-        SM_FUNC(POSTPROC_SOURMASHTAXO.out.sm_taxo, 'sm', 'core', DOWNLOAD_REFERENCES.out.biome_pangenome_functional_anns_db, DOWNLOAD_REFERENCES.out.dram_dbs, params.run_dram)
-        ch_versions = ch_versions.mix(SM_FUNC.out.versions.first())
+    SM_FUNC(POSTPROC_SOURMASHTAXO.out.sm_taxo, 'sm', core_mode, DOWNLOAD_REFERENCES.out.biome_pangenome_functional_anns_db, DOWNLOAD_REFERENCES.out.dram_dbs, run_dram)
+    ch_versions = ch_versions.mix(SM_FUNC.out.versions.first())
 
-        SM_SPEC_KC(POSTPROC_SOURMASHTAXO.out.sm_taxo, 'sm', 'core', DOWNLOAD_REFERENCES.out.biome_kegg_completeness_db)
-        ch_versions = ch_versions.mix(SM_SPEC_KC.out.versions.first())
-    }
-    else {
-        SM_FUNC(POSTPROC_SOURMASHTAXO.out.sm_taxo, 'sm', 'pan', DOWNLOAD_REFERENCES.out.biome_pangenome_functional_anns_db, DOWNLOAD_REFERENCES.out.dram_dbs, params.run_dram)
-        ch_versions = ch_versions.mix(SM_FUNC.out.versions.first())
-
-        SM_SPEC_KC(POSTPROC_SOURMASHTAXO.out.sm_taxo, 'sm', 'pan', DOWNLOAD_REFERENCES.out.biome_kegg_completeness_db)
+    if (!params.skip_kegg) {
+        SM_SPEC_KC(POSTPROC_SOURMASHTAXO.out.sm_taxo, 'sm', core_mode, DOWNLOAD_REFERENCES.out.biome_kegg_completeness_db)
         ch_versions = ch_versions.mix(SM_SPEC_KC.out.versions.first())
     }
 
-    if (params.run_dram) {
+    if (run_dram) {
         SM_DRAM(
             SM_FUNC.out.dram_spec,
             file("${params.reference_dbs}/dram_dbs", checkIfExists: true),
@@ -204,21 +221,20 @@ workflow BIOSIFTR {
         ch_versions = ch_versions.mix(DRAM_DISTILL.out.versions.first())
     }
 
-    SM_COMM_KC(SM_FUNC.out.kegg_comm, 'sm')
-    ch_versions = ch_versions.mix(SM_COMM_KC.out.versions.first())
-
-    // ---- ANNOT INTEGRATOR: All samples matrices for taxo, kos, pfams, dram, and modules completeness ---- //
-    INTEGRA_TAXO(POSTPROC_SOURMASHTAXO.out.sm_taxo.collect { meta_file -> meta_file[1] }, 'sm_taxo')
+    // ---- ANNOT INTEGRATOR: All samples matrices for taxo, functions (one per annotation), and modules completeness ---- //
+    INTEGRA_TAXO(POSTPROC_SOURMASHTAXO.out.sm_taxo.collect { meta_file -> meta_file[1] }.map { tables -> ['sm_taxo', tables] })
     ch_versions = ch_versions.mix(INTEGRA_TAXO.out.versions.first())
 
-    INTEGRA_KO(SM_FUNC.out.kegg_comm.collect { meta_file -> meta_file[1] }, 'sm_kos')
-    ch_versions = ch_versions.mix(INTEGRA_KO.out.versions.first())
+    INTEGRA_FUNC(groupFunctionTables(SM_FUNC.out.community, 'sm'))
+    ch_versions = ch_versions.mix(INTEGRA_FUNC.out.versions.first())
 
-    INTEGRA_PFAM(SM_FUNC.out.pfam_comm.collect { meta_file -> meta_file[1] }, 'sm_pfam')
-    ch_versions = ch_versions.mix(INTEGRA_PFAM.out.versions.first())
+    if (!params.skip_kegg) {
+        SM_COMM_KC(SM_FUNC.out.kegg_comm, 'sm')
+        ch_versions = ch_versions.mix(SM_COMM_KC.out.versions.first())
 
-    INTEGRA_MODU(SM_COMM_KC.out.kegg_comp.collect { meta_file -> meta_file[1] }, 'sm_modules')
-    ch_versions = ch_versions.mix(INTEGRA_MODU.out.versions.first())
+        INTEGRA_MODU(SM_COMM_KC.out.kegg_comp.collect { meta_file -> meta_file[1] }.map { tables -> ['sm_modules', tables] })
+        ch_versions = ch_versions.mix(INTEGRA_MODU.out.versions.first())
+    }
 
 
     // ---- MAPPING READS with bwamem2 (optional): mapping, cleaning output, and profiling ---- //
@@ -254,22 +270,15 @@ workflow BIOSIFTR {
         POSTPROC_BWATAXO(ALIGN_BWAMEM2.out.cov_file, DOWNLOAD_REFERENCES.out.biome_genomes_metadata)
         ch_versions = ch_versions.mix(POSTPROC_BWATAXO.out.versions.first())
 
-        if (params.core_mode) {
-            BWA_FUNC(POSTPROC_BWATAXO.out.bwa_taxo, 'bwa', 'core', DOWNLOAD_REFERENCES.out.biome_pangenome_functional_anns_db, DOWNLOAD_REFERENCES.out.dram_dbs, params.run_dram)
-            ch_versions = ch_versions.mix(BWA_FUNC.out.versions.first())
+        BWA_FUNC(POSTPROC_BWATAXO.out.bwa_taxo, 'bwa', core_mode, DOWNLOAD_REFERENCES.out.biome_pangenome_functional_anns_db, DOWNLOAD_REFERENCES.out.dram_dbs, run_dram)
+        ch_versions = ch_versions.mix(BWA_FUNC.out.versions.first())
 
-            BWA_SPEC_KC(POSTPROC_BWATAXO.out.bwa_taxo, 'bwa', 'core', DOWNLOAD_REFERENCES.out.biome_kegg_completeness_db)
-            ch_versions = ch_versions.mix(BWA_SPEC_KC.out.versions.first())
-        }
-        else {
-            BWA_FUNC(POSTPROC_BWATAXO.out.bwa_taxo, 'bwa', 'pan', DOWNLOAD_REFERENCES.out.biome_pangenome_functional_anns_db, DOWNLOAD_REFERENCES.out.dram_dbs, params.run_dram)
-            ch_versions = ch_versions.mix(BWA_FUNC.out.versions.first())
-
-            BWA_SPEC_KC(POSTPROC_BWATAXO.out.bwa_taxo, 'bwa', 'pan', DOWNLOAD_REFERENCES.out.biome_kegg_completeness_db)
+        if (!params.skip_kegg) {
+            BWA_SPEC_KC(POSTPROC_BWATAXO.out.bwa_taxo, 'bwa', core_mode, DOWNLOAD_REFERENCES.out.biome_kegg_completeness_db)
             ch_versions = ch_versions.mix(BWA_SPEC_KC.out.versions.first())
         }
 
-        if (params.run_dram) {
+        if (run_dram) {
             BWA_DRAM(
                 BWA_FUNC.out.dram_spec,
                 file("${params.reference_dbs}/dram_dbs", checkIfExists: true),
@@ -288,21 +297,20 @@ workflow BIOSIFTR {
             ch_versions = ch_versions.mix(BWA_INT_DRAM.out.versions.first())
         }
 
-        BWA_COMM_KC(BWA_FUNC.out.kegg_comm, 'bwa')
-        ch_versions = ch_versions.mix(BWA_COMM_KC.out.versions.first())
-
-        // ---- ANNOT INTEGRATOR: Matrices for taxo, kos, pfams, dram, and modules completeness ---- //
-        BWA_INT_TAXO(POSTPROC_BWATAXO.out.bwa_taxo.collect { meta_file -> meta_file[1] }, 'bwa_taxo')
+        // ---- ANNOT INTEGRATOR: Matrices for taxo, functions (one per annotation), and modules completeness ---- //
+        BWA_INT_TAXO(POSTPROC_BWATAXO.out.bwa_taxo.collect { meta_file -> meta_file[1] }.map { tables -> ['bwa_taxo', tables] })
         ch_versions = ch_versions.mix(BWA_INT_TAXO.out.versions.first())
 
-        BWA_INT_KO(BWA_FUNC.out.kegg_comm.collect { meta_file -> meta_file[1] }, 'bwa_kos')
-        ch_versions = ch_versions.mix(BWA_INT_KO.out.versions.first())
+        BWA_INT_FUNC(groupFunctionTables(BWA_FUNC.out.community, 'bwa'))
+        ch_versions = ch_versions.mix(BWA_INT_FUNC.out.versions.first())
 
-        BWA_INT_PFAM(BWA_FUNC.out.pfam_comm.collect { meta_file -> meta_file[1] }, 'bwa_pfam')
-        ch_versions = ch_versions.mix(BWA_INT_PFAM.out.versions.first())
+        if (!params.skip_kegg) {
+            BWA_COMM_KC(BWA_FUNC.out.kegg_comm, 'bwa')
+            ch_versions = ch_versions.mix(BWA_COMM_KC.out.versions.first())
 
-        BWA_INT_MODU(BWA_COMM_KC.out.kegg_comp.collect { meta_file -> meta_file[1] }, 'bwa_modules')
-        ch_versions = ch_versions.mix(BWA_INT_MODU.out.versions.first())
+            BWA_INT_MODU(BWA_COMM_KC.out.kegg_comp.collect { meta_file -> meta_file[1] }.map { tables -> ['bwa_modules', tables] })
+            ch_versions = ch_versions.mix(BWA_INT_MODU.out.versions.first())
+        }
     }
 
     // ---- Multiqc report ---- //

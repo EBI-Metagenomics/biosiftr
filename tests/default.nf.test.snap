@@ -1,7 +1,7 @@
 {
     "bioSIFTR running on single-end and paired-end reads. Biome human-vaginal-v1-0 with bwa, core, and dram options": {
         "content": [
-            28,
+            30,
             [
                 "dram_results",
                 "dram_results/integrated_bwa_community_0_dram.html",
@@ -16,19 +16,25 @@
                 "dram_results/test_sm_species_dram_summary.tsv",
                 "dram_results/versions.yml",
                 "function_tables",
+                "function_tables/test_bwa_community_cazy.tsv",
                 "function_tables/test_bwa_community_kegg.tsv",
                 "function_tables/test_bwa_community_pfams.tsv",
+                "function_tables/test_bwa_species_cazy.tsv",
                 "function_tables/test_bwa_species_kegg.tsv",
                 "function_tables/test_bwa_species_pfams.tsv",
+                "function_tables/test_sm_community_cazy.tsv",
                 "function_tables/test_sm_community_kegg.tsv",
                 "function_tables/test_sm_community_pfams.tsv",
+                "function_tables/test_sm_species_cazy.tsv",
                 "function_tables/test_sm_species_kegg.tsv",
                 "function_tables/test_sm_species_pfams.tsv",
                 "integrated_annotation",
+                "integrated_annotation/bwa_cazy_matrix.tsv",
                 "integrated_annotation/bwa_kos_matrix.tsv",
                 "integrated_annotation/bwa_modules_matrix.tsv",
                 "integrated_annotation/bwa_pfam_matrix.tsv",
                 "integrated_annotation/bwa_taxo_matrix.tsv",
+                "integrated_annotation/sm_cazy_matrix.tsv",
                 "integrated_annotation/sm_kos_matrix.tsv",
                 "integrated_annotation/sm_modules_matrix.tsv",
                 "integrated_annotation/sm_pfam_matrix.tsv",
@@ -175,21 +181,24 @@
         ],
         "meta": {
             "nf-test": "0.9.3",
-            "nextflow": "26.04.4"
+            "nextflow": "25.04.7"
         },
-        "timestamp": "2026-06-18T15:47:08.471842"
+        "timestamp": "2026-12-22T22:34:51.599696"
     },
     "bioSIFTR running on single-end and paired-end reads. Biome human-vaginal-v1-0 default params": {
         "content": [
-            15,
+            16,
             [
                 "dram_results",
                 "function_tables",
+                "function_tables/test_sm_community_cazy.tsv",
                 "function_tables/test_sm_community_kegg.tsv",
                 "function_tables/test_sm_community_pfams.tsv",
+                "function_tables/test_sm_species_cazy.tsv",
                 "function_tables/test_sm_species_kegg.tsv",
                 "function_tables/test_sm_species_pfams.tsv",
                 "integrated_annotation",
+                "integrated_annotation/sm_cazy_matrix.tsv",
                 "integrated_annotation/sm_kos_matrix.tsv",
                 "integrated_annotation/sm_modules_matrix.tsv",
                 "integrated_annotation/sm_pfam_matrix.tsv",
@@ -329,22 +338,25 @@
             ]
         ],
         "meta": {
-            "nf-test": "0.9.2",
-            "nextflow": "24.10.4"
+            "nf-test": "0.9.3",
+            "nextflow": "25.04.7"
         },
-        "timestamp": "2025-06-23T15:26:09.573568348"
+        "timestamp": "2026-12-22T22:33:56.427211"
     },
     "bioSIFTR running on single-end and paired-end reads. Biome human-vaginal-v1-0 with skip_decont": {
         "content": [
-            14,
+            15,
             [
                 "dram_results",
                 "function_tables",
+                "function_tables/test_sm_community_cazy.tsv",
                 "function_tables/test_sm_community_kegg.tsv",
                 "function_tables/test_sm_community_pfams.tsv",
+                "function_tables/test_sm_species_cazy.tsv",
                 "function_tables/test_sm_species_kegg.tsv",
                 "function_tables/test_sm_species_pfams.tsv",
                 "integrated_annotation",
+                "integrated_annotation/sm_cazy_matrix.tsv",
                 "integrated_annotation/sm_kos_matrix.tsv",
                 "integrated_annotation/sm_modules_matrix.tsv",
                 "integrated_annotation/sm_pfam_matrix.tsv",
@@ -485,8 +497,8 @@
         ],
         "meta": {
             "nf-test": "0.9.3",
-            "nextflow": "26.04.4"
+            "nextflow": "25.04.7"
         },
-        "timestamp": "2026-06-18T14:55:09.050527"
+        "timestamp": "2026-12-22T22:35:33.648116"
     }
 }

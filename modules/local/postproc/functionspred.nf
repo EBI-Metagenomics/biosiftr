@@ -16,10 +16,11 @@ process POSTPROC_FUNCTIONSPRED {
     val(run_dram)
 
     output:
-    tuple val(meta), path("*_species_pfams.tsv")  , emit: pfam_spec
-    tuple val(meta), path("*_community_pfams.tsv"), emit: pfam_comm
-    tuple val(meta), path("*_species_kegg.tsv")   , emit: kegg_spec
-    tuple val(meta), path("*_community_kegg.tsv") , emit: kegg_comm
+    // One species table and one community table per annotation column of the database.
+    // The globs also get the DRAM summaries: the workflow removes them from the community tables.
+    tuple val(meta), path("*_species_*.tsv")      , emit: species
+    tuple val(meta), path("*_community_*.tsv")    , emit: community
+    tuple val(meta), path("*_community_kegg.tsv") , emit: kegg_comm, optional: true
     tuple val(meta), path("*_species_dram_summary.tsv")   , emit: dram_spec, optional: true
     tuple val(meta), path("*_community_dram_summary.tsv") , emit: dram_comm, optional: true
     path "versions.yml"                           , emit: versions
@@ -49,12 +50,10 @@ process POSTPROC_FUNCTIONSPRED {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${tool}_${prefix}_community_kegg.tsv
-    touch ${tool}_${prefix}_community_pfams.tsv
-    touch ${tool}_${prefix}_community_dram_summary.tsv
-    touch ${tool}_${prefix}_species_kegg.tsv
-    touch ${tool}_${prefix}_species_pfams.tsv
-    touch ${tool}_${prefix}_species_dram_summary.tsv
+    for table in kegg cazy pfams dram_summary; do
+        touch ${prefix}_${tool}_species_\${table}.tsv
+        touch ${prefix}_${tool}_community_\${table}.tsv
+    done
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
